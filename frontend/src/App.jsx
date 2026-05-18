@@ -4,6 +4,9 @@ import { MdOutlineDone, MdModeEditOutline } from "react-icons/md";
 import { FaTrash } from "react-icons/fa6";
 import { IoClose } from "react-icons/io5";
 
+// 1. Fallback to localhost if the environment variable isn't set yet
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
 function App() {
   const [description, setDescription] = useState("");
   const [todos, setTodos] = useState([]);
@@ -16,9 +19,9 @@ function App() {
     try {
       setLoading(true);
       setError(null);
-      const res = await axios.get("http://localhost:5000/todos");
+      // 2. Updated URL
+      const res = await axios.get(`${API_BASE_URL}/todos`);
       setTodos(res.data);
-      console.log(res.data);
     } catch (err) {
       console.error(err.message);
       setError("Failed to fetch todos. Please try again later");
@@ -36,7 +39,8 @@ function App() {
     if (!description.trim()) return;
     try {
       setError(null);
-      const res = await axios.post("http://localhost:5000/todos", {
+      // 3. Updated URL
+      const res = await axios.post(`${API_BASE_URL}/todos`, {
         description,
         completed: false,
       });
@@ -51,17 +55,20 @@ function App() {
   const saveEdit = async (id) => {
     try {
       setError(null);
-
       const currentTodo = todos.find((todo) => todo.todo_id === id);
-      const trimmeredText = editedText.trim();
-      if (currentTodo.description === trimmeredText) {
-        setEdittingTodo(null);
+      const trimmedText = editedText.trim();
+
+      if (currentTodo.description === trimmedText) {
+        setEditingTodo(null);
         setEditedText("");
         return;
       }
-      await axios.put(`http://localhost:5000/todos/${id}`, {
+
+      // 4. Updated URL
+      await axios.put(`${API_BASE_URL}/todos/${id}`, {
         description: editedText,
       });
+
       setEditingTodo(null);
       setEditedText("");
       setTodos(
@@ -80,7 +87,8 @@ function App() {
   const deleteTodo = async (id) => {
     try {
       setError(null);
-      await axios.delete(`http://localhost:5000/todos/${id}`);
+      // 5. Updated URL
+      await axios.delete(`${API_BASE_URL}/todos/${id}`);
       setTodos(todos.filter((todo) => todo.todo_id !== id));
     } catch (err) {
       console.error(err.message);
@@ -91,7 +99,8 @@ function App() {
   const toggleCompleted = async (id) => {
     try {
       const todo = todos.find((todo) => todo.todo_id === id);
-      await axios.put(`http://localhost:5000/todos/${id}`, {
+      // 6. Updated URL
+      await axios.put(`${API_BASE_URL}/todos/${id}`, {
         description: todo.description,
         completed: !todo.completed,
       });
@@ -105,12 +114,13 @@ function App() {
     }
   };
 
+  // Note: Fixed a minor typo in your code from "bbg-red-100" to "bg-red-100" below
   return (
     <div className="min-h-screen bg-gray-800 flex justify-center items-center p-4">
       <div className="bg-gray-50 rounded-2xl shadow-xl w-full max-w-lg p-8">
         <h1 className="text-4xl font-bold text-gray-800 mb-8">TODO APP</h1>
         {error && (
-          <div className="bbg-red-100 text-red-700 p-3 rounded mb-4">
+          <div className="bg-red-100 text-red-700 p-3 rounded mb-4">
             {error}
           </div>
         )}
@@ -166,10 +176,7 @@ function App() {
                     </div>
                   ) : (
                     <div className="flex justify-between items-center">
-                      <div
-                        className="flex items-center gap-x-4
-                      overflow-hidden"
-                      >
+                      <div className="flex items-center gap-x-4 overflow-hidden">
                         <button
                           onClick={() => toggleCompleted(todo.todo_id)}
                           className={`flex-shrink-0 h-6 w-6 border-2 rounded-full flex items-center justify-center ${todo.completed ? "bg-green-500 border-green-500 text-white" : "border-gray-300 hover:border-blue-400"}`}
